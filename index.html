@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SYSTEM COMPROMISED</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            overflow: hidden;
+            height: 100vh;
+            height: 100dvh;
+            width: 100vw;
+            width: 100dvw;
+            position: fixed;
+            top: 0;
+            left: 0;
+        }
+
+        /* Binary Rain Canvas */
+        #binaryCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+
+        /* Scanlines */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.15) 2px,
+                rgba(0, 0, 0, 0.15) 4px
+            );
+        }
+
+        /* Vignette */
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+            background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+        }
+
+        /* Main Lock Overlay */
+        .lock-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 6vh;
+            transition: transform 0.5s ease-in, opacity 0.5s ease-in;
+        }
+
+        .lock-overlay.unlocked {
+            transform: translateY(-120%);
+            opacity: 0;
+        }
+
+        /* Top warning bar */
+        .top-warning {
+            color: #00ff00;
+            font-size: 0.6rem;
+            letter-spacing: 3px;
+            text-align: center;
+            margin-bottom: 8px;
+            text-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00;
+            animation: blinkFast 0.8s infinite;
+            background: rgba(0, 255, 0, 0.05);
+            padding: 8px 20px;
+            border: 1px solid rgba(0, 255, 0, 0.2);
+            width: 90%;
+            max-width: 350px;
+        }
+
+        @keyframes blinkFast {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Terminal header */
+        .terminal-header {
+            color: #00ff00;
+            font-size: 0.55rem;
+            letter-spacing: 2px;
+            margin-bottom: 6px;
+            text-shadow: 0 0 5px #00ff00;
+            opacity: 0.8;
+            text-align: center;
+            width: 90%;
+            max-width: 350px;
+            line-height: 1.8;
+        }
+
+        .terminal-header .ip {
+            color: #ff0000;
+            text-shadow: 0 0 10px #ff0000;
+            animation: blinkFast 1.2s infinite;
+        }
+
+        /* Time */
+        .time-display {
+            color: #00ff00;
+            font-size: 3rem;
+            font-weight: bold;
+            letter-spacing: 5px;
+            text-shadow: 0 0 20px #00ff00, 0 0 40px #00ff00;
+            margin-bottom: 2px;
+        }
+
+        .date-display {
+            color: #00aa00;
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            margin-bottom: 25px;
+            text-shadow: 0 0 8px #00aa00;
+        }
+
+        /* Skull with glitch */
+        .skull-container {
+            margin-bottom: 18px;
+            position: relative;
+        }
+
+        .skull-ascii {
+            color: #00ff00;
+            font-size: 0.55rem;
+            line-height: 1.2;
+            text-align: center;
+            text-shadow: 0 0 15px #00ff00, 0 0 30px #00ff00;
+            animation: skullGlow 1.5s ease-in-out infinite;
+            white-space: pre;
+            letter-spacing: 0;
+        }
+
+        @keyframes skullGlow {
+            0%, 100% { text-shadow: 0 0 15px #00ff00, 0 0 30px #00ff00; opacity: 0.9; }
+            50% { text-shadow: 0 0 30px #00ff00, 0 0 60px #00ff00, 0 0 80px #00ff00; opacity: 1; }
+        }
+
+        /* Warning text */
+        .warning-text {
+            color: #ff0000;
+            font-size: 0.65rem;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            text-align: center;
+            text-shadow: 0 0 15px #ff0000;
+            animation: blinkFast 2s infinite;
+            line-height: 1.8;
+        }
+
+        /* Status */
+        .status-text {
+            color: #00ff00;
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            margin-bottom: 28px;
+            text-align: center;
+            min-height: 18px;
+            text-shadow: 0 0 8px #00ff00;
+        }
+
+        .status-text .cursor {
+            animation: blinkCursor 0.7s infinite;
+        }
+
+        @keyframes blinkCursor {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        /* Passcode dots */
+        .passcode-dots {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .dot {
+            width: 14px;
+            height: 14px;
+            border: 2px solid #005500;
+            border-radius: 3px;
+            transition: all 0.15s ease;
+            background: transparent;
+        }
+
+        .dot.filled {
+            background: #00ff00;
+            border-color: #00ff00;
+            box-shadow: 0 0 15px #00ff00, 0 0 30px #00ff00;
+        }
+
+        .dot.error {
+            background: #ff0000;
+            border-color: #ff0000;
+            box-shadow: 0 0 20px #ff0000, 0 0 40px #ff0000;
+            animation: dotError 0.3s ease;
+        }
+
+        @keyframes dotError {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.4); }
+        }
+
+        /* Keypad */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            grid-template-rows: repeat(4, 50px);
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .key {
+            background: rgba(0, 255, 0, 0.03);
+            border: 1px solid #005500;
+            border-radius: 4px;
+            color: #00ff00;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Courier New', monospace;
+            text-shadow: 0 0 10px #00ff00;
+            letter-spacing: 1px;
+        }
+
+        .key:active {
+            background: rgba(0, 255, 0, 0.2);
+            transform: scale(0.88);
+            box-shadow: 0 0 25px rgba(0, 255, 0, 0.5);
+            border-color: #00ff00;
+        }
+
+        .key.empty {
+            border: none;
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .key.delete {
+            font-size: 0.7rem;
+            background: transparent;
+            border: 1px solid #003300;
+            color: #006600;
+            letter-spacing: 1px;
+        }
+
+        .key.delete:active {
+            color: #ff0000;
+            background: rgba(255, 0, 0, 0.1);
+            border-color: #ff0000;
+        }
+
+        /* Bottom info */
+        .bottom-info {
+            position: absolute;
+            bottom: 30px;
+            color: #003300;
+            font-size: 0.6rem;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+
+        .hidden-hint {
+            position: absolute;
+            bottom: 60px;
+            color: #ff0000;
+            font-size: 0.65rem;
+            letter-spacing: 1px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            text-shadow: 0 0 10px #ff0000;
+        }
+
+        .hidden-hint.visible {
+            opacity: 1;
+            animation: blinkFast 1s infinite;
+        }
+
+        /* Shake class */
+        .lock-overlay.shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 50%, 90% { transform: translateX(-5px); }
+            30%, 70% { transform: translateX(5px); }
+        }
+
+        /* Glitch flash */
+        .glitch-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 0, 0, 0.15);
+            z-index: 9;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.1s ease;
+        }
+
+        .glitch-flash.active {
+            opacity: 1;
+            transition: opacity 0s;
+        }
+
+        /* Secret reveal screen */
+        .secret-reveal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.6s ease;
+        }
+
+        .secret-reveal.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .secret-reveal .big-text {
+            font-size: 2.2rem;
+            letter-spacing: 5px;
+            text-shadow: 0 0 30px #00ff00, 0 0 60px #00ff00;
+            animation: flickerGreen 1.5s infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes flickerGreen {
+            0%, 100% { opacity: 0.9; }
+            35% { opacity: 0.9; }
+            36% { opacity: 0.2; }
+            37% { opacity: 0.9; }
+            38% { opacity: 0.4; }
+            39% { opacity: 0.9; }
+        }
+
+        .secret-reveal .sub-text {
+            font-size: 0.75rem;
+            letter-spacing: 2px;
+            color: #008800;
+            text-align: center;
+            line-height: 2;
+            text-shadow: 0 0 5px #008800;
+        }
+
+        .restore-btn {
+            margin-top: 25px;
+            padding: 10px 25px;
+            background: transparent;
+            border: 2px solid #00ff00;
+            color: #00ff00;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            letter-spacing: 3px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .restore-btn:active {
+            background: #00ff00;
+            color: #000;
+            box-shadow: 0 0 40px #00ff00;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Binary Rain Canvas -->
+    <canvas id="binaryCanvas"></canvas>
+
+    <!-- Scanlines -->
+    <div class="scanlines"></div>
+
+    <!-- Vignette -->
+    <div class="vignette"></div>
+
+    <!-- Glitch Flash -->
+    <div class="glitch-flash" id="glitchFlash"></div>
+
+    <!-- Lock Overlay -->
+    <div class="lock-overlay" id="lockOverlay">
+        <div class="top-warning">!! ALERT !! INTRUSION DETECTED !!</div>
+        <div class="terminal-header">
+            CONNECTION: <span class="ip">192.168.1.1337</span><br>
+            STATUS: UNAUTHORIZED ACCESS<br>
+            TRACE: ACTIVE
+        </div>
+        <div class="time-display" id="timeDisplay">00:00:00</div>
+        <div class="date-display" id="dateDisplay">LOADING...</div>
+
+        <div class="skull-container">
+            <div class="skull-ascii" id="skullAscii">
+   .-""-.
+  /      \
+ |  RIP   |
+ |        |
+  \      /
+   '-..-'
+            </div>
+        </div>
+
+        <div class="warning-text">
+            DEVICE COMPROMISED<br>
+            ALL DATA ENCRYPTED<br>
+            ENTER RECOVERY KEY
+        </div>
+
+        <div class="status-text" id="statusText">> ENTER_KEY<span class="cursor">_</span></div>
+
+        <div class="passcode-dots" id="passcodeDots">
+            <div class="dot" id="dot1"></div>
+            <div class="dot" id="dot2"></div>
+            <div class="dot" id="dot3"></div>
+        </div>
+
+        <div class="keypad" id="keypad">
+            <button class="key" data-key="1">1</button>
+            <button class="key" data-key="2">2</button>
+            <button class="key" data-key="3">3</button>
+            <button class="key" data-key="4">4</button>
+            <button class="key" data-key="5">5</button>
+            <button class="key" data-key="6">6</button>
+            <button class="key" data-key="7">7</button>
+            <button class="key" data-key="8">8</button>
+            <button class="key" data-key="9">9</button>
+            <button class="key empty"></button>
+            <button class="key" data-key="0">0</button>
+            <button class="key delete" data-key="delete">DEL</button>
+        </div>
+
+        <div class="hidden-hint" id="hiddenHint"></div>
+        <div class="bottom-info">ENCRYPTION: AES-256 | LOCK: ACTIVE</div>
+    </div>
+
+    <!-- Secret Reveal -->
+    <div class="secret-reveal" id="secretReveal">
+        <div class="big-text">[ DECRYPTED ]</div>
+        <div class="sub-text">
+            Recovery key accepted.<br>
+            Encryption lifted.<br>
+            System integrity restored.<br>
+            <br>
+            This device is safe.<br>
+            It was a simulation.
+        </div>
+        <button class="restore-btn" id="restoreBtn">RESTORE_SYSTEM</button>
+    </div>
+
+    <script>
+        // ===== CONFIGURATION =====
+        const SECRET_CODE = "666";
+        const MAX_ATTEMPTS = 10;
+        // =========================
+
+        let currentInput = "";
+        let attemptCount = 0;
+        let isUnlocked = false;
+        let fullscreenAttempts = 0;
+
+        const lockOverlay = document.getElementById('lockOverlay');
+        const statusText = document.getElementById('statusText');
+        const hiddenHint = document.getElementById('hiddenHint');
+        const secretReveal = document.getElementById('secretReveal');
+        const glitchFlash = document.getElementById('glitchFlash');
+        const dots = [
+            document.getElementById('dot1'),
+            document.getElementById('dot2'),
+            document.getElementById('dot3'),
+        ];
+
+        // ===== BINARY RAIN =====
+        const canvas = document.getElementById('binaryCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        const fontSize = 14;
+        const columns = Math.floor(canvas.width / fontSize);
+        const drops = [];
+
+        // Initialize drops
+        for (let i = 0; i < columns; i++) {
+            drops[i] = Math.floor(Math.random() * canvas.height / fontSize) * -1;
+        }
+
+        function drawBinaryRain() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.font = fontSize + 'px "Courier New", monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = Math.random() > 0.5 ? '0' : '1';
+                const x = i * fontSize;
+                const y = drops[i] * fontSize;
+
+                // Leading character brighter
+                ctx.fillStyle = 'rgba(0, 255, 0, 0.9)';
+                ctx.fillText(text, x, y);
+
+                // Trail
+                for (let j = 1; j < 8; j++) {
+                    const trailY = y - j * fontSize;
+                    if (trailY > 0) {
+                        ctx.fillStyle = `rgba(0, 255, 0, ${0.7 - j * 0.08})`;
+                        ctx.fillText(Math.random() > 0.5 ? '0' : '1', x, trailY);
+                    }
+                }
+
+                // Reset drop
+                if (y > canvas.height + fontSize && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+
+                drops[i]++;
+            }
+        }
+
+        // Rain speed - slower on mobile for performance
+        const rainInterval = setInterval(drawBinaryRain, 50);
+
+        // ===== UPDATE TIME =====
+        function updateTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            document.getElementById('timeDisplay').textContent = `${hours}:${minutes}:${seconds}`;
+
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            document.getElementById('dateDisplay').textContent =
+                now.toLocaleDateString('en-US', options).toUpperCase();
+        }
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // ===== SCARY STATUS MESSAGES =====
+        const wrongMessages = [
+            "> ACCESS DENIED_<span class='cursor'>_</span>",
+            "> INVALID KEY_<span class='cursor'>_</span>",
+            "> INTRUDER ALERT_<span class='cursor'>_</span>",
+            "> DECRYPTION FAILED_<span class='cursor'>_</span>",
+            "> SYSTEM LOCKDOWN_<span class='cursor'>_</span>",
+            "> UNAUTHORIZED_<span class='cursor'>_</span>",
+            "> BREACH CONFIRMED_<span class='cursor'>_</span>",
+            "> SECURITY ACTIVE_<span class='cursor'>_</span>",
+            "> KEY REJECTED_<span class='cursor'>_</span>",
+            "> WARNING: HOSTILE_<span class='cursor'>_</span>",
+        ];
+
+        const creepyHints = [
+            "",
+            "",
+            "",
+            "> HINT: THREE DIGITS_",
+            "> HINT: THE NUMBER_",
+            "> HINT: 6-6-6_",
+            "> WARNING: 2 ATTEMPTS LEFT_",
+            "> FINAL WARNING_",
+            "> LOCKDOWN IMMINENT_",
+            "> KEY IS 666 ... FOOL_",
+        ];
+
+        // ===== UPDATE DOTS =====
+        function updateDots() {
+            dots.forEach((dot, index) => {
+                dot.classList.remove('filled', 'error');
+                if (index < currentInput.length) {
+                    dot.classList.add('filled');
+                }
+            });
+        }
+
+        // ===== GLITCH FLASH =====
+        function triggerGlitchFlash() {
+            glitchFlash.classList.add('active');
+            setTimeout(() => {
+                glitchFlash.classList.remove('active');
+            }, 100);
+        }
+
+        // ===== SHAKE =====
+        function shakeOverlay() {
+            lockOverlay.classList.add('shake');
+            triggerGlitchFlash();
+            if (navigator.vibrate) {
+                navigator.vibrate([70, 25, 70, 25, 120]);
+            }
+            setTimeout(() => {
+                lockOverlay.classList.remove('shake');
+            }, 400);
+        }
+
+        // ===== DOT ERROR =====
+        function showDotError() {
+            dots.forEach(dot => dot.classList.add('error'));
+            setTimeout(() => {
+                dots.forEach(dot => dot.classList.remove('error', 'filled'));
+            }, 350);
+        }
+
+        // ===== GLITCH SKULL =====
+        function glitchSkull() {
+            const skull = document.getElementById('skullAscii');
+            const original = skull.textContent;
+            const glitched = original
+                .split('')
+                .map(c => Math.random() > 0.7 ? String.fromCharCode(Math.random() * 94 + 33) : c)
+                .join('');
+            skull.textContent = glitched;
+            skull.style.color = '#ff0000';
+            skull.style.textShadow = '0 0 20px #ff0000, 0 0 40px #ff0000';
+
+            setTimeout(() => {
+                skull.textContent = original;
+                skull.style.color = '#00ff00';
+                skull.style.textShadow = '0 0 15px #00ff00, 0 0 30px #00ff00';
+            }, 150);
+        }
+
+        // ===== CHECK CODE =====
+        function checkCode() {
+            if (currentInput === SECRET_CODE) {
+                unlockDevice();
+            } else {
+                showDotError();
+                shakeOverlay();
+                glitchSkull();
+                attemptCount++;
+
+                const msgIndex = (attemptCount - 1) % wrongMessages.length;
+                statusText.innerHTML = wrongMessages[msgIndex];
+
+                if (attemptCount < creepyHints.length && creepyHints[attemptCount]) {
+                    hiddenHint.textContent = creepyHints[attemptCount];
+                    hiddenHint.classList.add('visible');
+                }
+
+                if (attemptCount >= MAX_ATTEMPTS) {
+                    statusText.innerHTML = "> SYSTEM HALTED_<span class='cursor'>_</span>";
+                    hiddenHint.textContent = "> KEY: 666 ... FOOL_";
+                    hiddenHint.classList.add('visible');
+                }
+            }
+        }
+
+        // ===== UNLOCK =====
+        function unlockDevice() {
+            isUnlocked = true;
+            statusText.innerHTML = "> KEY ACCEPTED_";
+            dots.forEach(dot => dot.classList.add('filled'));
+            hiddenHint.textContent = "";
+            hiddenHint.classList.remove('visible');
+
+            if (navigator.vibrate) {
+                navigator.vibrate([200, 100, 200, 100, 400]);
+            }
+
+            setTimeout(() => {
+                lockOverlay.classList.add('unlocked');
+                secretReveal.classList.add('show');
+            }, 400);
+        }
+
+        // ===== RESTORE BUTTON =====
+        document.getElementById('restoreBtn').addEventListener('click', () => {
+            if (navigator.vibrate) {
+                navigator.vibrate([50, 30, 50]);
+            }
+
+            // Stop binary rain
+            clearInterval(rainInterval);
+
+            // Remove all creepy elements
+            document.querySelector('.lock-overlay').style.display = 'none';
+            document.querySelector('.secret-reveal').style.display = 'none';
+            document.querySelector('.scanlines').style.display = 'none';
+            document.querySelector('.vignette').style.display = 'none';
+            document.querySelector('.glitch-flash').style.display = 'none';
+            document.getElementById('binaryCanvas').style.display = 'none';
+
+            // Exit fullscreen
+            if (document.exitFullscreen) {
+                document.exitFullscreen();
+            } else if (document.webkitExitFullscreen) {
+                document.webkitExitFullscreen();
+            }
+
+            // Clear history traps
+            history.go(-(history.length - 1));
+
+            // Show clean screen
+            document.body.style.background = '#000';
+            document.body.style.overflow = 'auto';
+            document.body.style.position = 'relative';
+            document.body.innerHTML = `
+                <div style="
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    height: 100vh;
+                    font-family: 'Courier New', monospace;
+                    text-align: center;
+                    padding: 20px;
+                    background: #000;
+                    color: #00ff00;
+                ">
+                    <div style="font-size: 2rem; margin-bottom: 20px; text-shadow: 0 0 20px #00ff00;">[ OK ]</div>
+                    <h2 style="font-weight: 400; margin: 0; letter-spacing: 3px; text-shadow: 0 0 10px #00ff00;">SYSTEM RESTORED</h2>
+                    <p style="color: #008800; margin-top: 15px; letter-spacing: 1px;">All processes terminated.</p>
+                    <p style="color: #005500; font-size: 0.7rem; margin-top: 5px; letter-spacing: 1px;">You may close this tab.</p>
+                </div>
+            `;
+        });
+
+        // ===== KEY HANDLING =====
+        function handleKeyPress(key) {
+            if (isUnlocked) return;
+
+            if (key === 'delete') {
+                if (currentInput.length > 0) {
+                    currentInput = currentInput.slice(0, -1);
+                    updateDots();
+                    statusText.innerHTML = "> ENTER_KEY<span class='cursor'>_</span>";
+                    hiddenHint.classList.remove('visible');
+                }
+                return;
+            }
+
+            if (currentInput.length < 3) {
+                currentInput += key;
+                updateDots();
+
+                if (currentInput.length === 3) {
+                    setTimeout(() => {
+                        checkCode();
+                        currentInput = "";
+                        setTimeout(updateDots, 400);
+                    }, 180);
+                }
+            }
+        }
+
+        // ===== KEYPAD EVENTS =====
+        document.getElementById('keypad').addEventListener('click', (e) => {
+            const key = e.target.dataset.key;
+            if (key) handleKeyPress(key);
+        });
+
+        // ===== KEYBOARD =====
+        document.addEventListener('keydown', (e) => {
+            if (isUnlocked) return;
+            if (e.key >= '0' && e.key <= '9') {
+                handleKeyPress(e.key);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                handleKeyPress('delete');
+            }
+        });
+
+        // ===== FULLSCREEN =====
+        function goFullscreen() {
+            const docEl = document.documentElement;
+            try {
+                if (docEl.requestFullscreen) docEl.requestFullscreen();
+                else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+                else if (docEl.msRequestFullscreen) docEl.msRequestFullscreen();
+            } catch (e) {}
+        }
+
+        document.addEventListener('click', goFullscreen);
+        document.addEventListener('touchstart', goFullscreen, { passive: true });
+
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && !isUnlocked) {
+                fullscreenAttempts++;
+                if (fullscreenAttempts < 20) setTimeout(goFullscreen, 300);
+            }
+        });
+
+        document.addEventListener('webkitfullscreenchange', () => {
+            if (!document.webkitFullscreenElement && !isUnlocked) {
+                fullscreenAttempts++;
+                if (fullscreenAttempts < 20) setTimeout(goFullscreen, 300);
+            }
+        });
+
+        // ===== HISTORY TRAP =====
+        for (let i = 0; i < 10; i++) {
+            history.pushState({ trap: true }, '', window.location.href);
+        }
+
+        window.addEventListener('popstate', (e) => {
+            if (!isUnlocked) {
+                history.pushState({ trap: true }, '', window.location.href);
+                goFullscreen();
+            }
+        });
+
+        history.pushState({ trap: true }, '', window.location.href);
+
+        // ===== PREVENT PULL-TO-REFRESH =====
+        document.addEventListener('touchmove', function(e) {
+            if (!isUnlocked) e.preventDefault();
+        }, { passive: false });
+
+        // ===== DISABLE CONTEXT MENU =====
+        document.addEventListener('contextmenu', (e) => {
+            if (!isUnlocked) e.preventDefault();
+        });
+
+        // ===== WAKE LOCK =====
+        let wakeLock = null;
+        async function requestWakeLock() {
+            try {
+                if ('wakeLock' in navigator) {
+                    wakeLock = await navigator.wakeLock.request('screen');
+                }
+            } catch (err) {}
+        }
+        requestWakeLock();
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && !isUnlocked) {
+                requestWakeLock();
+                goFullscreen();
+                history.pushState({ trap: true }, '', window.location.href);
+            }
+        });
+
+        // ===== UNLOAD WARNING =====
+        window.addEventListener('beforeunload', (e) => {
+            if (!isUnlocked) {
+                e.preventDefault();
+                e.returnValue = '';
+                return '';
+            }
+        });
+
+        // ===== INIT =====
+        window.addEventListener('load', () => {
+            goFullscreen();
+            updateTime();
+        });
+        goFullscreen();
+
+        // ===== KEEP ALIVE =====
+        setInterval(() => {
+            if (!isUnlocked) {
+                history.pushState({ trap: true }, '', window.location.href);
+                if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+                    goFullscreen();
+                }
+            }
+        }, 2000);
+
+        console.log('%c[SYSTEM COMPROMISED] %c| KEY: ' + SECRET_CODE,
+            'color: #00ff00; font-family: monospace; font-size: 14px;',
+            'color: #ff0000; font-family: monospace;');
+        console.log('%cBinary rain active... waiting for intruder.',
+            'color: #00ff00; font-family: monospace;');
+    </script>
+</body>
+</html>
